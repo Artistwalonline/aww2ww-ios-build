@@ -1,0 +1,32 @@
+workflows:
+  aww2ww-ios:
+    name: aww2ww App Store build
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: ArtistWala
+    environment:
+      xcode: latest
+      node: 24
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.aww2ww.app
+    scripts:
+      - name: Install and build the web app
+        script: |
+          npm ci
+          npm install --no-save --package-lock=false @capacitor/ios@8.6.2
+          VITE_API_URL=https://aww2ww.alikecreator.com npm run build
+          tar -xzf aww2ww-ios-project.tar.gz
+          npx cap sync ios
+      - name: Apply App Store distribution signing
+        script: xcode-project use-profiles
+      - name: Archive and export the signed iOS app
+        script: |
+          xcode-project build-ipa \
+            --project ios/App/App.xcodeproj \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
