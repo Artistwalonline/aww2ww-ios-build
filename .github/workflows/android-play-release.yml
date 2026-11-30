@@ -1,0 +1,38 @@
+name: Build aww2ww for Google Play
+on:
+  push:
+    branches: [codex/android-play-preparation]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build API 36 Android release
+        working-directory: android
+        run: |
+          sed -i -E 's/(compileSdk|targetSdk) 35/\1 36/g' app/build.gradle
+          sed -i 's/gradle:8.7.3/gradle:8.11.1/' build.gradle
+          grep -q 'targetSdk 36' app/build.gradle
+          sdkmanager 'platforms;android-36'
+          bash gradlew --no-daemon :app:testReleaseUnitTest :app:bundleRelease
+      - name: Verify APK signing certificate
+        working-directory: android
+        run: |
+          bundle=app/build/outputs/bundle/release/app-release.aab
+          LC_ALL=C jarsigner -verify "$bundle" | grep -Fx 'jar verified.'
+          LC_ALL=C keytool -printcert -jarfile "$bundle" | grep -F '3F:64:CC:F4:6D:CF:DA:E2:9C:64:19:C1:51:22:70:E7:58:97:E4:6C:CD:DD:73:55:EB:BD:20:0E:F9:BB:F3:B6'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aww2ww-1.0.2-5-Play-signed
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
