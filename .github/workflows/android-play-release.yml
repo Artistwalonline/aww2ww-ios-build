@@ -23,7 +23,9 @@ jobs:
           sed -i -E 's/(compileSdk|targetSdk) 35/\1 36/g' app/build.gradle
           sed -i 's/gradle:8.7.3/gradle:8.11.1/' build.gradle
           grep -q 'targetSdk 36' app/build.gradle
-          sdkmanager 'platforms;android-36'
+          if [ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36'
+          fi
           bash gradlew --no-daemon :app:testReleaseUnitTest :app:bundleRelease
       - name: Verify APK signing certificate
         working-directory: android
